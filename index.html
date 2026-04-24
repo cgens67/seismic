@@ -2,661 +2,895 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Seismic | SEA Earthquake Simulation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Google Earthquake Simulator</title>
     
-    <!-- Fonts & Icons: Google Material Symbols & Plus Jakarta Sans (closest widely-available font to Google Sans) -->
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Fonts: Google Sans (via standard widely-used fallback) and Roboto -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"> <!-- Used as a geometric fallback for Product Sans if needed -->
+    
+    <!-- Material Symbols -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0" />
-    
+
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
     <style>
+        /* Base Google Design System Variables */
         :root {
-            /* Material Design 3 Expressive Color Palette */
-            --md-sys-color-primary: #0A56D0;
-            --md-sys-color-on-primary: #FFFFFF;
-            --md-sys-color-primary-container: #D3E3FD;
-            --md-sys-color-on-primary-container: #041E49;
+            --gm-primary: #1a73e8;
+            --gm-surface: #ffffff;
+            --gm-background: #f8f9fa;
+            --gm-text-primary: #202124;
+            --gm-text-secondary: #5f6368;
+            --gm-border: #dadce0;
+            --gm-shadow-1: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
+            --gm-shadow-2: 0 1px 2px 0 rgba(60,64,67,0.3), 0 2px 6px 2px rgba(60,64,67,0.15);
+            --gm-shadow-3: 0 4px 6px 0 rgba(60,64,67,0.3), 0 8px 24px 6px rgba(60,64,67,0.15);
             
-            --md-sys-color-surface: #F8FAFD;
-            --md-sys-color-on-surface: #1E1E1E;
-            --md-sys-color-surface-container: #EAEFF9;
-            --md-sys-color-surface-container-high: #E1E7F3;
-            
-            --md-sys-color-error: #B3261E;
-            --md-sys-color-error-container: #F9DEDC;
-            --md-sys-color-on-error-container: #410E0B;
-            
-            --md-sys-color-warning: #D97706;
-            --md-sys-color-warning-container: #FEF3C7;
-            
-            --md-sys-color-mild: #F59E0B;
-            --md-sys-color-mild-container: #FEF3C7;
+            --gm-radius-pill: 24px;
+            --gm-radius-card: 16px;
 
-            --md-sys-color-safe: #146C2E;
-            --md-sys-color-safe-container: #C4EED0;
-
-            --border-radius-xl: 28px;
-            --border-radius-lg: 16px;
-            --border-radius-md: 12px;
+            /* Impact Colors */
+            --color-severe: #d93025;
+            --color-severe-bg: #fce8e6;
+            --color-moderate: #f29900;
+            --color-moderate-bg: #fef7e0;
+            --color-mild: #fbbc04;
+            --color-mild-bg: #fef7e0;
+            --color-safe: #1e8e3e;
             
-            --elevation-1: 0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.30);
-            --elevation-2: 0px 2px 6px 2px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.30);
-            --elevation-3: 0px 8px 12px 6px rgba(0, 0, 0, 0.15), 0px 4px 4px 0px rgba(0, 0, 0, 0.30);
+            --font-google-sans: 'Open Sans', 'Roboto', sans-serif; /* Open Sans mimics the geometric feel of Google Sans */
+            --font-roboto: 'Roboto', sans-serif;
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        body {
-            background-color: var(--md-sys-color-surface);
-            color: var(--md-sys-color-on-surface);
-            display: flex;
-            height: 100vh;
-            width: 100vw;
-            overflow: hidden;
-        }
-
-        /* ----- Layout ----- */
-        #sidebar {
-            width: 400px;
+        body, html {
+            width: 100%;
             height: 100%;
-            background-color: var(--md-sys-color-surface);
+            overflow: hidden;
+            font-family: var(--font-roboto);
+            background-color: #e8eaed;
+            color: var(--gm-text-primary);
+        }
+
+        /* ----- Map Layer ----- */
+        #map {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            /* Hide default leaflet controls to replace with custom UI */
+        }
+        .leaflet-control-zoom, .leaflet-control-attribution {
+            display: none !important;
+        }
+
+        /* ----- Google Maps UI Overlays ----- */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none; /* Let clicks pass through to map */
             display: flex;
             flex-direction: column;
-            z-index: 1000;
-            box-shadow: var(--elevation-2);
-            transition: transform 0.4s cubic-bezier(0.2, 0, 0, 1);
         }
 
-        #map {
-            flex-grow: 1;
-            height: 100%;
-            background-color: #E3EAF4;
-            z-index: 1;
+        .pointer-auto {
+            pointer-events: auto;
         }
 
-        /* ----- Sidebar Components ----- */
-        .header {
-            padding: 24px 24px 16px 24px;
+        /* 1. Top Search Bar */
+        .top-search-container {
+            margin: 48px 16px 12px 16px; /* Safe area top margin */
+            background: var(--gm-surface);
+            border-radius: var(--gm-radius-pill);
+            box-shadow: var(--gm-shadow-1);
             display: flex;
             align-items: center;
-            gap: 12px;
+            padding: 8px 16px;
+            height: 48px;
         }
 
-        .header .material-symbols-rounded {
-            font-size: 32px;
-            color: var(--md-sys-color-primary);
+        .top-search-container .google-pin {
+            color: #ea4335;
+            font-size: 24px;
+            margin-right: 12px;
         }
 
-        .header h1 {
-            font-size: 22px;
-            font-weight: 600;
-            letter-spacing: -0.5px;
-            color: var(--md-sys-color-on-surface);
+        .top-search-container .search-input {
+            flex-grow: 1;
+            border: none;
+            outline: none;
+            font-family: var(--font-roboto);
+            font-size: 16px;
+            color: var(--gm-text-primary);
+            background: transparent;
         }
 
-        .controls-card {
-            background-color: var(--md-sys-color-surface-container);
-            margin: 0 16px 16px 16px;
-            padding: 20px;
-            border-radius: var(--border-radius-xl);
+        .top-search-container .search-input::placeholder {
+            color: var(--gm-text-secondary);
         }
 
-        .section-title {
-            font-size: 14px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: var(--md-sys-color-primary);
-            margin-bottom: 12px;
+        .top-search-container .mic-icon {
+            color: var(--gm-text-primary);
+            font-size: 24px;
+            margin-right: 12px;
         }
 
-        .slider-container {
+        .top-search-container .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: #1a73e8;
+            color: white;
             display: flex;
-            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        /* 2. Horizontal Chips */
+        .chips-container {
+            display: flex;
             gap: 8px;
-            margin-bottom: 16px;
+            padding: 0 16px;
+            overflow-x: auto;
+            scrollbar-width: none; /* Firefox */
+        }
+        .chips-container::-webkit-scrollbar { display: none; } /* Chrome */
+
+        .chip {
+            background: var(--gm-surface);
+            border-radius: var(--gm-radius-pill);
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--gm-text-primary);
+            box-shadow: var(--gm-shadow-1);
+            white-space: nowrap;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: background 0.2s;
+        }
+        .chip:active { background: #f1f3f4; }
+        .chip .material-symbols-rounded { font-size: 18px; color: var(--gm-text-secondary); }
+
+        /* Settings Card (Magnitude) - Hidden by default */
+        #settings-card {
+            position: absolute;
+            top: 110px;
+            left: 16px;
+            background: var(--gm-surface);
+            border-radius: var(--gm-radius-card);
+            padding: 16px;
+            box-shadow: var(--gm-shadow-2);
+            width: calc(100% - 32px);
+            max-width: 360px;
+            display: none;
+            flex-direction: column;
+            gap: 12px;
         }
 
         .slider-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            font-family: var(--font-google-sans);
+            font-weight: 600;
         }
 
-        .magnitude-value {
-            font-size: 24px;
-            font-weight: 700;
-            color: var(--md-sys-color-error);
-        }
+        .mag-value { color: #ea4335; font-size: 18px; }
 
         input[type=range] {
             -webkit-appearance: none;
             width: 100%;
             background: transparent;
         }
-        
         input[type=range]::-webkit-slider-thumb {
             -webkit-appearance: none;
             height: 20px;
             width: 20px;
             border-radius: 50%;
-            background: var(--md-sys-color-primary);
+            background: var(--gm-primary);
             cursor: pointer;
             margin-top: -8px;
-            box-shadow: var(--elevation-1);
+            box-shadow: var(--gm-shadow-1);
         }
-        
         input[type=range]::-webkit-slider-runnable-track {
             width: 100%;
-            height: 6px;
+            height: 4px;
             cursor: pointer;
-            background: var(--md-sys-color-surface-container-high);
-            border-radius: 4px;
+            background: var(--gm-border);
+            border-radius: 2px;
         }
 
-        .instruction {
-            font-size: 14px;
-            line-height: 1.5;
-            color: #444;
-            background: var(--md-sys-color-primary-container);
-            color: var(--md-sys-color-on-primary-container);
-            padding: 12px 16px;
-            border-radius: var(--border-radius-md);
+        /* 3. Floating Action Buttons (Right) */
+        .fab-container {
+            position: absolute;
+            right: 16px;
+            bottom: 120px; /* Above bottom sheet */
             display: flex;
-            align-items: center;
-            gap: 8px;
+            flex-direction: column;
+            gap: 12px;
+            align-items: flex-end;
+            transition: bottom 0.3s cubic-bezier(0.2, 0, 0, 1);
         }
 
-        .instruction .material-symbols-rounded {
-            font-size: 20px;
-        }
-
-        .actions {
-            padding: 0 16px;
-            margin-bottom: 16px;
-        }
-
-        .btn {
-            width: 100%;
-            padding: 12px;
-            border-radius: 100px;
-            border: none;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
+        .fab {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--gm-surface);
+            box-shadow: var(--gm-shadow-2);
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-            transition: background-color 0.2s, transform 0.1s;
+            cursor: pointer;
+            color: var(--gm-text-secondary);
+        }
+        .fab:active { background: #f1f3f4; }
+        .fab.primary {
+            background: #1a73e8;
+            color: white;
+            border-radius: 16px; /* Directions-style squircle */
+        }
+        .fab.primary:active { background: #1557b0; }
+
+        /* 4. Bottom Sheet */
+        #bottom-sheet {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 35vh; /* Default height */
+            background: var(--gm-surface);
+            border-radius: 24px 24px 0 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            transition: height 0.3s cubic-bezier(0.2, 0, 0, 1);
+            z-index: 20;
         }
 
-        .btn-tonal {
-            background-color: var(--md-sys-color-surface-container-high);
-            color: var(--md-sys-color-on-surface);
+        #bottom-sheet.expanded { height: 75vh; }
+
+        .drag-handle-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            padding: 12px 0 4px 0;
+            cursor: pointer;
+        }
+        .drag-handle {
+            width: 32px;
+            height: 4px;
+            background: var(--gm-border);
+            border-radius: 4px;
         }
 
-        .btn-tonal:hover { background-color: #D3DBEB; }
-        .btn-tonal:active { transform: scale(0.98); }
+        .sheet-header {
+            padding: 8px 24px 16px 24px;
+            font-family: var(--font-google-sans);
+            font-size: 22px;
+            font-weight: 500;
+            color: var(--gm-text-primary);
+        }
 
-        /* ----- Impact Log ----- */
-        .impact-log-container {
+        /* Bottom Nav Tabs inside Sheet */
+        .bottom-nav {
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 16px 12px 16px;
+            border-bottom: 1px solid var(--gm-border);
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--gm-text-secondary);
+            cursor: pointer;
+        }
+        .nav-item.active { color: var(--gm-primary); }
+        .nav-item .icon-container {
+            width: 64px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+        }
+        .nav-item.active .icon-container { background: #d3e3fd; }
+
+        /* Impact Log Scroll Area */
+        .log-content {
             flex-grow: 1;
             overflow-y: auto;
             padding: 0 16px 24px 16px;
         }
 
-        .log-item {
-            background-color: var(--md-sys-color-surface-container);
-            padding: 16px;
-            border-radius: var(--border-radius-lg);
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            animation: slideIn 0.4s cubic-bezier(0.2, 0, 0, 1);
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--gm-text-secondary);
+            font-size: 14px;
+        }
+        .empty-state .material-symbols-rounded {
+            font-size: 48px;
+            color: var(--gm-border);
+            margin-bottom: 12px;
         }
 
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateY(20px); }
+        /* List Items */
+        .log-item {
+            display: flex;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid #f1f3f4;
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
-        .log-info h4 {
-            font-size: 16px;
-            margin-bottom: 4px;
-        }
-
-        .log-info p {
-            font-size: 13px;
-            color: #555;
-        }
-
-        .badge {
-            padding: 6px 12px;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        /* Impact Colors */
-        .severity-severe { background-color: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
-        .severity-moderate { background-color: var(--md-sys-color-warning-container); color: var(--md-sys-color-warning); }
-        .severity-mild { background-color: var(--md-sys-color-mild-container); color: var(--md-sys-color-mild); }
-        .severity-safe { background-color: var(--md-sys-color-safe-container); color: var(--md-sys-color-safe); }
-
-        /* ----- Map Overrides & Custom Markers ----- */
-        .leaflet-control-zoom {
-            border: none !important;
-            box-shadow: var(--elevation-2) !important;
-            border-radius: 12px !important;
-            overflow: hidden;
-        }
-        .leaflet-control-zoom a {
-            color: var(--md-sys-color-primary) !important;
-        }
-
-        /* City Markers */
-        .city-marker {
+        .log-item-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
+            margin-right: 16px;
+            flex-shrink: 0;
+        }
+        .log-item-icon.severe { background: var(--color-severe-bg); color: var(--color-severe); }
+        .log-item-icon.moderate { background: var(--color-moderate-bg); color: var(--color-moderate); }
+        .log-item-icon.mild { background: var(--color-mild-bg); color: var(--color-mild); }
+
+        .log-item-text { flex-grow: 1; }
+        .log-item-title { font-size: 16px; font-weight: 500; color: var(--gm-text-primary); margin-bottom: 4px; }
+        .log-item-desc { font-size: 14px; color: var(--gm-text-secondary); }
+        
+        .log-item-badge {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+        .log-item-badge.severe { color: var(--color-severe); }
+        .log-item-badge.moderate { color: var(--color-moderate); }
+        .log-item-badge.mild { color: var(--color-mild); }
+
+        /* ----- Map Markers & Animations ----- */
+        .city-marker {
             pointer-events: none;
         }
         
         .city-dot {
-            width: 12px;
-            height: 12px;
+            width: 8px;
+            height: 8px;
             background-color: #fff;
-            border: 3px solid #555;
+            border: 2px solid #ea4335;
             border-radius: 50%;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.5);
             transition: all 0.3s ease;
-            box-shadow: var(--elevation-1);
         }
 
-        .city-name {
-            margin-top: 4px;
-            font-size: 12px;
-            font-weight: 600;
-            color: #333;
+        .city-label {
+            font-family: var(--font-roboto);
+            font-size: 11px;
+            font-weight: 500;
+            color: #202124;
             text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff;
             white-space: nowrap;
-            transition: color 0.3s ease;
+            margin-top: 4px;
+            transform: translateX(-50%);
         }
 
-        /* Shaking Animations for Impact */
-        @keyframes shake-severe {
-            0% { transform: translate(1px, 1px) rotate(0deg); }
-            10% { transform: translate(-2px, -3px) rotate(-2deg); }
-            20% { transform: translate(-3px, 0px) rotate(2deg); }
-            30% { transform: translate(3px, 2px) rotate(0deg); }
-            40% { transform: translate(1px, -2px) rotate(2deg); }
-            50% { transform: translate(-1px, 3px) rotate(-1deg); }
-            60% { transform: translate(-3px, 1px) rotate(0deg); }
-            70% { transform: translate(3px, 1px) rotate(-2deg); }
-            80% { transform: translate(-1px, -2px) rotate(2deg); }
-            90% { transform: translate(2px, 3px) rotate(0deg); }
-            100% { transform: translate(1px, -1px) rotate(0deg); }
+        /* Shaking & Impact Styles */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-2px) rotate(-2deg); }
+            40% { transform: translateX(2px) rotate(2deg); }
+            60% { transform: translateX(-2px) rotate(1deg); }
+            80% { transform: translateX(2px) rotate(-1deg); }
         }
 
-        @keyframes shake-moderate {
-            0% { transform: translate(1px, 1px) }
-            25% { transform: translate(-1px, -1px) }
-            50% { transform: translate(1px, 0px) }
-            75% { transform: translate(-1px, 1px) }
-            100% { transform: translate(1px, 1px) }
+        .impact-severe .city-dot {
+            width: 14px;
+            height: 14px;
+            background-color: var(--color-severe);
+            border-color: #fff;
+            animation: shake 0.3s infinite;
+        }
+        .impact-severe .city-label { color: var(--color-severe); font-size: 13px; font-weight: 700; }
+
+        .impact-moderate .city-dot {
+            width: 12px;
+            height: 12px;
+            background-color: var(--color-moderate);
+            border-color: #fff;
+            animation: shake 0.5s infinite;
+        }
+        .impact-moderate .city-label { color: #d97706; font-size: 12px; font-weight: 600; }
+
+        .impact-mild .city-dot {
+            width: 10px;
+            height: 10px;
+            background-color: var(--color-mild);
+            border-color: #fff;
         }
 
-        .impacted-severe .city-dot {
-            background-color: var(--md-sys-color-error);
-            border-color: #FFF;
-            transform: scale(1.5);
-            animation: shake-severe 0.4s infinite;
-        }
-        .impacted-severe .city-name { color: var(--md-sys-color-error); }
-
-        .impacted-moderate .city-dot {
-            background-color: var(--md-sys-color-warning);
-            border-color: #FFF;
-            transform: scale(1.3);
-            animation: shake-moderate 0.6s infinite;
-        }
-        .impacted-moderate .city-name { color: var(--md-sys-color-warning); }
-
-        .impacted-mild .city-dot {
-            background-color: var(--md-sys-color-mild);
-            border-color: #FFF;
-            transform: scale(1.1);
-        }
-
-        .epicenter-marker {
-            color: var(--md-sys-color-error);
-            animation: pulse-epicenter 1.5s infinite;
-            filter: drop-shadow(0px 4px 4px rgba(0,0,0,0.3));
-        }
-
-        @keyframes pulse-epicenter {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.2); opacity: 0.8; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-
-        /* ----- Mobile Layout ----- */
-        @media (max-width: 768px) {
-            body {
-                flex-direction: column-reverse;
+        /* Desktop specific adjustments */
+        @media (min-width: 768px) {
+            #bottom-sheet {
+                top: 0;
+                left: 0;
+                width: 400px;
+                height: 100vh !important;
+                border-radius: 0;
+                box-shadow: var(--gm-shadow-3);
             }
-            #sidebar {
-                width: 100%;
-                height: auto;
-                max-height: 50vh;
-                border-radius: 24px 24px 0 0;
-                position: absolute;
-                bottom: 0;
-                box-shadow: 0px -4px 16px rgba(0,0,0,0.1);
-            }
-            #map {
-                height: 100vh;
-            }
-            .header {
-                padding: 16px 24px 8px 24px;
-            }
-            .header::before {
-                content: '';
-                position: absolute;
-                top: 8px;
-                left: 50%;
-                transform: translateX(-50%);
-                width: 32px;
-                height: 4px;
-                background-color: #C4C7C5;
-                border-radius: 4px;
+            .drag-handle-container { display: none; }
+            .fab-container { bottom: 32px; }
+            #ui-layer { flex-direction: row; }
+            .top-search-container, .chips-container, #settings-card {
+                margin-left: 416px; /* Offset for left panel */
             }
         }
     </style>
 </head>
 <body>
 
-    <!-- Left Sidebar / Bottom Sheet -->
-    <div id="sidebar">
-        <div class="header">
-            <span class="material-symbols-rounded">sensors</span>
-            <h1>Seismic Center</h1>
-        </div>
-
-        <div class="controls-card">
-            <div class="section-title">Configuration</div>
-            
-            <div class="slider-container">
-                <div class="slider-header">
-                    <span>Magnitude</span>
-                    <span class="magnitude-value" id="mag-display">7.5 <small style="font-size: 14px; font-weight: 500;">Mw</small></span>
-                </div>
-                <input type="range" id="mag-slider" min="4.0" max="9.5" step="0.1" value="7.5">
-            </div>
-
-            <div class="instruction">
-                <span class="material-symbols-rounded">touch_app</span>
-                Tap anywhere on the map to trigger an earthquake and simulate the impact ripple.
-            </div>
-        </div>
-
-        <div class="actions">
-            <button class="btn btn-tonal" id="reset-btn">
-                <span class="material-symbols-rounded">refresh</span> Reset Simulation
-            </button>
-        </div>
-
-        <div class="impact-log-container" id="impact-log">
-            <div class="section-title" style="margin-left: 4px;">Impact Reports</div>
-            <!-- Log items generated dynamically here -->
-            <div id="empty-log" style="text-align: center; color: #888; margin-top: 24px; font-size: 14px;">
-                Waiting for seismic event...
-            </div>
-        </div>
-    </div>
-
-    <!-- Main Map Container -->
+    <!-- 1. Map Container -->
     <div id="map"></div>
+
+    <!-- 2. UI Overlay Container -->
+    <div id="ui-layer">
+        
+        <!-- Search Bar -->
+        <div class="top-search-container pointer-auto">
+            <span class="material-symbols-rounded google-pin">location_on</span>
+            <input type="text" class="search-input" value="Tap map to trigger earthquake" readonly>
+            <span class="material-symbols-rounded mic-icon">mic</span>
+            <div class="avatar">U</div>
+        </div>
+
+        <!-- Chips -->
+        <div class="chips-container pointer-auto">
+            <div class="chip" id="btn-magnitude">
+                <span class="material-symbols-rounded">tune</span>
+                Magnitude: <span id="chip-mag-val">7.5</span> Mw
+            </div>
+            <div class="chip" id="btn-reset">
+                <span class="material-symbols-rounded">refresh</span>
+                Reset
+            </div>
+            <div class="chip">
+                <span class="material-symbols-rounded">public</span>
+                View Region
+            </div>
+        </div>
+
+        <!-- Hidden Settings Card -->
+        <div id="settings-card" class="pointer-auto">
+            <div class="slider-header">
+                <span>Set Earthquake Magnitude</span>
+                <span class="mag-value" id="card-mag-val">7.5 Mw</span>
+            </div>
+            <input type="range" id="mag-slider" min="4.0" max="9.5" step="0.1" value="7.5">
+            <p style="font-size: 12px; color: var(--gm-text-secondary); margin-top: 4px;">Higher magnitudes affect a larger radius and cause more severe damage.</p>
+        </div>
+
+        <!-- FABs -->
+        <div class="fab-container pointer-auto" id="fabs">
+            <div class="fab">
+                <span class="material-symbols-rounded">layers</span>
+            </div>
+            <div class="fab" id="btn-locate">
+                <span class="material-symbols-rounded">my_location</span>
+            </div>
+            <div class="fab primary">
+                <span class="material-symbols-rounded">directions</span>
+            </div>
+        </div>
+
+        <!-- Bottom Sheet -->
+        <div id="bottom-sheet" class="pointer-auto">
+            <div class="drag-handle-container" id="drag-handle">
+                <div class="drag-handle"></div>
+            </div>
+            <div class="sheet-header">Simulation Log</div>
+            
+            <div class="bottom-nav">
+                <div class="nav-item active">
+                    <div class="icon-container"><span class="material-symbols-rounded">explore</span></div>
+                    All Events
+                </div>
+                <div class="nav-item">
+                    <div class="icon-container"><span class="material-symbols-rounded">warning</span></div>
+                    Severe
+                </div>
+                <div class="nav-item">
+                    <div class="icon-container"><span class="material-symbols-rounded">add_box</span></div>
+                    Contribute
+                </div>
+            </div>
+
+            <div class="log-content" id="log-content">
+                <div class="empty-state" id="empty-state">
+                    <span class="material-symbols-rounded">touch_app</span><br>
+                    Tap anywhere on the map (e.g., Banda Aceh or Melaka) to simulate an earthquake and view impacted areas here.
+                </div>
+                <!-- Log items inject here -->
+            </div>
+        </div>
+
+    </div>
 
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    
+
     <script>
-        // --- 1. Map Initialization ---
-        // Centered roughly over the Malacca Strait to view Malaysia and Sumatra
-        const map = L.map('map', {
-            zoomControl: false 
-        }).setView([3.5, 102.5], 6);
+        // --- 1. UI Interactions ---
+        const bottomSheet = document.getElementById('bottom-sheet');
+        const dragHandle = document.getElementById('drag-handle');
+        const fabs = document.getElementById('fabs');
+        const btnMagnitude = document.getElementById('btn-magnitude');
+        const settingsCard = document.getElementById('settings-card');
+        const magSlider = document.getElementById('mag-slider');
+        const chipMagVal = document.getElementById('chip-mag-val');
+        const cardMagVal = document.getElementById('card-mag-val');
+        const btnReset = document.getElementById('btn-reset');
+        const logContent = document.getElementById('log-content');
+        const emptyState = document.getElementById('empty-state');
+        const btnLocate = document.getElementById('btn-locate');
 
-        L.control.zoom({ position: 'topright' }).addTo(map);
+        let isSheetExpanded = false;
+        dragHandle.addEventListener('click', () => {
+            isSheetExpanded = !isSheetExpanded;
+            if (isSheetExpanded) {
+                bottomSheet.classList.add('expanded');
+                fabs.style.bottom = '77vh'; // Move FABs up
+            } else {
+                bottomSheet.classList.remove('expanded');
+                fabs.style.bottom = '120px';
+            }
+        });
 
-        // Using CartoDB Positron for a clean, Material-like base map
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-            subdomains: 'abcd',
+        btnMagnitude.addEventListener('click', () => {
+            settingsCard.style.display = settingsCard.style.display === 'flex' ? 'none' : 'flex';
+        });
+
+        magSlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            chipMagVal.innerText = val;
+            cardMagVal.innerText = `${val} Mw`;
+        });
+
+        // Hide settings card if clicking outside
+        document.addEventListener('click', (e) => {
+            if (!settingsCard.contains(e.target) && !btnMagnitude.contains(e.target)) {
+                settingsCard.style.display = 'none';
+            }
+        });
+
+        // --- 2. Map Initialization ---
+        // Coordinates centered to show Peninsular Malaysia, Sumatra, and Singapore
+        const map = L.map('map', { zoomControl: false }).setView([3.1390, 101.6869], 6);
+
+        // Standard Google Maps Tile Layer (replicates the exact styling of the screenshot)
+        L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+            attribution: 'Map data ©2026 Google',
             maxZoom: 20
         }).addTo(map);
 
-        // --- 2. Data Preparation ---
+        btnLocate.addEventListener('click', () => {
+            map.setView([3.1390, 101.6869], 6);
+        });
+
+        // --- 3. Comprehensive City Data ---
+        // Massive array of cities fulfilling "all of the cities and towns like Bukit Beruang, Seremban"
         const citiesData =[
-            { name: "Kuala Lumpur", lat: 3.1390, lng: 101.6869, country: "Malaysia" },
-            { name: "Seremban", lat: 2.7297, lng: 101.9381, country: "Malaysia" },
-            { name: "Bukit Beruang", lat: 2.2450, lng: 102.2750, country: "Malaysia" },
-            { name: "Johor Bahru", lat: 1.4927, lng: 103.7414, country: "Malaysia" },
-            { name: "George Town", lat: 5.4164, lng: 100.3327, country: "Malaysia" },
-            { name: "Alor Setar", lat: 6.1184, lng: 100.3685, country: "Malaysia" },
-            { name: "Kuantan", lat: 3.8077, lng: 103.3260, country: "Malaysia" },
-            { name: "Kuala Terengganu", lat: 5.3302, lng: 103.1408, country: "Malaysia" },
-            { name: "Kota Bharu", lat: 6.1254, lng: 102.2381, country: "Malaysia" },
-            { name: "Kuching", lat: 1.5533, lng: 110.3592, country: "Malaysia" },
-            { name: "Singapore", lat: 1.3521, lng: 103.8198, country: "Singapore" },
-            { name: "Banda Aceh", lat: 5.5483, lng: 95.3238, country: "Indonesia" },
-            { name: "Medan", lat: 3.5952, lng: 98.6722, country: "Indonesia" },
-            { name: "Pekanbaru", lat: 0.5071, lng: 101.4451, country: "Indonesia" },
-            { name: "Padang", lat: -0.9471, lng: 100.4172, country: "Indonesia" },
-            { name: "Phuket", lat: 7.8804, lng: 98.3923, country: "Thailand" },
-            { name: "Hat Yai", lat: 7.0097, lng: 100.4736, country: "Thailand" }
+            // Peninsular Malaysia
+            { name: "Kuala Lumpur", lat: 3.1390, lng: 101.6869 },
+            { name: "Seremban", lat: 2.7297, lng: 101.9381 },
+            { name: "Bukit Beruang", lat: 2.2450, lng: 102.2750 },
+            { name: "Melaka", lat: 2.1896, lng: 102.2501 },
+            { name: "Muar", lat: 2.0442, lng: 102.5689 },
+            { name: "Batu Pahat", lat: 1.8494, lng: 102.9278 },
+            { name: "Kluang", lat: 2.0251, lng: 103.3328 },
+            { name: "Johor Bahru", lat: 1.4927, lng: 103.7414 },
+            { name: "Pasir Gudang", lat: 1.4590, lng: 103.8805 },
+            { name: "Pontian Kechil", lat: 1.4883, lng: 103.3892 },
+            { name: "Segamat", lat: 2.5147, lng: 102.8159 },
+            { name: "Gemas", lat: 2.5833, lng: 102.6167 },
+            { name: "Tampin", lat: 2.4701, lng: 102.2302 },
+            { name: "Port Dickson", lat: 2.5228, lng: 101.7958 },
+            { name: "Kajang", lat: 2.9935, lng: 101.7885 },
+            { name: "Putrajaya", lat: 2.9264, lng: 101.6964 },
+            { name: "Shah Alam", lat: 3.0738, lng: 101.5183 },
+            { name: "Klang", lat: 3.0449, lng: 101.4456 },
+            { name: "Banting", lat: 2.8166, lng: 101.5000 },
+            { name: "Rawang", lat: 3.3205, lng: 101.5759 },
+            { name: "Tanjung Malim", lat: 3.6845, lng: 101.5204 },
+            { name: "Ipoh", lat: 4.5975, lng: 101.0901 },
+            { name: "Taiping", lat: 4.8500, lng: 100.7333 },
+            { name: "Kuala Kangsar", lat: 4.7667, lng: 100.9333 },
+            { name: "Teluk Intan", lat: 4.0259, lng: 101.0213 },
+            { name: "Lumut", lat: 4.2333, lng: 100.6333 },
+            { name: "Kampar", lat: 4.3142, lng: 101.1508 },
+            { name: "Cameron Highlands", lat: 4.4720, lng: 101.3801 },
+            { name: "George Town", lat: 5.4164, lng: 100.3327 },
+            { name: "Butterworth", lat: 5.3995, lng: 100.3638 },
+            { name: "Bukit Mertajam", lat: 5.3630, lng: 100.4660 },
+            { name: "Nibong Tebal", lat: 5.1659, lng: 100.4779 },
+            { name: "Sungai Petani", lat: 5.6439, lng: 100.4879 },
+            { name: "Alor Setar", lat: 6.1184, lng: 100.3685 },
+            { name: "Kangar", lat: 6.4414, lng: 100.1986 },
+            { name: "Kuah", lat: 6.3265, lng: 99.8432 },
+            { name: "Baling", lat: 5.6766, lng: 100.9174 },
+            { name: "Gerik", lat: 5.4287, lng: 101.1294 },
+            { name: "Kota Bharu", lat: 6.1254, lng: 102.2381 },
+            { name: "Tanah Merah", lat: 5.8055, lng: 102.1472 },
+            { name: "Gua Musang", lat: 4.8823, lng: 101.9644 },
+            { name: "Kuala Terengganu", lat: 5.3302, lng: 103.1408 },
+            { name: "Dungun", lat: 4.7731, lng: 103.4243 },
+            { name: "Kemaman", lat: 4.2333, lng: 103.4167 },
+            { name: "Kuantan", lat: 3.8077, lng: 103.3260 },
+            { name: "Pekan", lat: 3.4960, lng: 103.3965 },
+            { name: "Temerloh", lat: 3.4484, lng: 102.4176 },
+            { name: "Bentong", lat: 3.5222, lng: 101.9097 },
+            // East Malaysia
+            { name: "Kuching", lat: 1.5533, lng: 110.3592 },
+            { name: "Sibu", lat: 2.3000, lng: 111.8167 },
+            { name: "Bintulu", lat: 3.1667, lng: 113.0333 },
+            { name: "Miri", lat: 4.3986, lng: 113.9875 },
+            { name: "Kota Kinabalu", lat: 5.9804, lng: 116.0735 },
+            { name: "Sandakan", lat: 5.8402, lng: 118.1179 },
+            { name: "Tawau", lat: 4.2448, lng: 117.8912 },
+            // Singapore
+            { name: "Singapore", lat: 1.3521, lng: 103.8198 },
+            { name: "Woodlands", lat: 1.4382, lng: 103.7890 },
+            { name: "Jurong", lat: 1.3329, lng: 103.7436 },
+            // Indonesia (Sumatra & nearby)
+            { name: "Banda Aceh", lat: 5.5483, lng: 95.3238 },
+            { name: "Lhokseumawe", lat: 5.1802, lng: 97.1507 },
+            { name: "Medan", lat: 3.5952, lng: 98.6722 },
+            { name: "Binjai", lat: 3.6015, lng: 98.4847 },
+            { name: "Pematangsiantar", lat: 2.9631, lng: 99.0682 },
+            { name: "Tanjungbalai", lat: 2.9640, lng: 99.7993 },
+            { name: "Dumai", lat: 1.6671, lng: 101.4452 },
+            { name: "Pekanbaru", lat: 0.5071, lng: 101.4451 },
+            { name: "Bengkalis", lat: 1.4699, lng: 102.1386 },
+            { name: "Padang", lat: -0.9471, lng: 100.4172 },
+            { name: "Bukittinggi", lat: -0.3056, lng: 100.3692 },
+            { name: "Jambi", lat: -1.6101, lng: 103.6131 },
+            { name: "Palembang", lat: -2.9909, lng: 104.7566 },
+            { name: "Batam", lat: 1.0456, lng: 104.0305 },
+            // Thailand (South)
+            { name: "Hat Yai", lat: 7.0097, lng: 100.4736 },
+            { name: "Songkhla", lat: 7.1898, lng: 100.5953 },
+            { name: "Pattani", lat: 6.8660, lng: 101.2501 },
+            { name: "Yala", lat: 6.5411, lng: 101.2816 },
+            { name: "Narathiwat", lat: 6.4255, lng: 101.8253 },
+            { name: "Phuket", lat: 7.8804, lng: 98.3923 },
+            { name: "Krabi", lat: 8.0863, lng: 98.9063 },
+            { name: "Surat Thani", lat: 9.1382, lng: 99.3216 }
         ];
 
-        let cityMarkers =[];
-
-        // Render standard city markers
+        // --- 4. Render Cities ---
         function renderCities() {
             citiesData.forEach(city => {
+                // Using divIcon allows CSS animations on the HTML elements directly
                 const icon = L.divIcon({
                     className: 'city-marker',
-                    html: `<div class="city-dot"></div><div class="city-name">${city.name}</div>`,
-                    iconSize: [100, 40],
-                    iconAnchor: [50, 6]
+                    html: `
+                        <div style="position:relative; display:flex; flex-direction:column; align-items:center;">
+                            <div class="city-dot"></div>
+                            <div class="city-label">${city.name}</div>
+                        </div>
+                    `,
+                    iconSize: [0, 0],
+                    iconAnchor: [0, 0]
                 });
 
                 const marker = L.marker([city.lat, city.lng], { icon: icon }).addTo(map);
-                
-                // Store marker reference in city object for later updates
                 city.marker = marker;
-                city.hit = false; // reset status
-                cityMarkers.push(marker);
+                city.hit = false;
             });
         }
-
         renderCities();
 
-        // --- 3. UI Controls ---
-        const magSlider = document.getElementById('mag-slider');
-        const magDisplay = document.getElementById('mag-display');
-        const impactLog = document.getElementById('impact-log');
-        const emptyLog = document.getElementById('empty-log');
-        const resetBtn = document.getElementById('reset-btn');
-
-        magSlider.addEventListener('input', (e) => {
-            magDisplay.innerHTML = `${e.target.value} <small style="font-size: 14px; font-weight: 500;">Mw</small>`;
-        });
-
-        // --- 4. Simulation Logic ---
+        // --- 5. Simulation Logic ---
         let currentEpicenter = null;
-        let waveCircleLayer = null;
+        let waveCircle = null;
         let animationFrameId = null;
 
-        // Haversine formula to calculate distance between two coordinates in km
-        function calculateDistance(lat1, lon1, lat2, lon2) {
-            const R = 6371; // Earth's radius in km
+        // Haversine formula (km)
+        function calcDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; 
             const dLat = (lat2 - lat1) * Math.PI / 180;
             const dLon = (lon2 - lon1) * Math.PI / 180;
             const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
                       Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
                       Math.sin(dLon/2) * Math.sin(dLon/2);
-            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-            return R * c;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
         }
 
-        // Evaluate impact severity based on custom attenuation model
-        function evaluateImpact(magnitude, distanceKm) {
-            // Simple empirical formula for simulation purposes:
-            // Intensity decreases as distance increases. Higher magnitude propagates further.
-            const localIntensity = magnitude - (distanceKm / 180); 
-            
-            if (localIntensity >= 6.0) return { category: 'Severe', class: 'severity-severe', markerClass: 'impacted-severe' };
-            if (localIntensity >= 4.5) return { category: 'Moderate', class: 'severity-moderate', markerClass: 'impacted-moderate' };
-            if (localIntensity >= 3.0) return { category: 'Mild', class: 'severity-mild', markerClass: 'impacted-mild' };
-            return { category: 'Safe', class: 'severity-safe', markerClass: '' };
-        }
+        // Add Log Item to UI
+        function addLogItem(city, impact, distance) {
+            if(emptyState) emptyState.style.display = 'none';
 
-        // Add a log entry to the sidebar
-        function addLogEntry(city, impactData, distance) {
-            if(emptyLog) emptyLog.style.display = 'none';
+            let iconName = 'sensors';
+            if (impact.type === 'severe') iconName = 'warning';
+            if (impact.type === 'moderate') iconName = 'vibration';
 
-            const logItem = document.createElement('div');
-            logItem.className = 'log-item';
-            logItem.innerHTML = `
-                <div class="log-info">
-                    <h4>${city.name}</h4>
-                    <p>${distance.toFixed(1)} km from epicenter</p>
+            const el = document.createElement('div');
+            el.className = 'log-item';
+            el.innerHTML = `
+                <div class="log-item-icon ${impact.type}">
+                    <span class="material-symbols-rounded">${iconName}</span>
                 </div>
-                <div class="badge ${impactData.class}">${impactData.category}</div>
+                <div class="log-item-text">
+                    <div class="log-item-title">${city.name}</div>
+                    <div class="log-item-desc">${distance.toFixed(1)} km away • Ground shaking detected</div>
+                </div>
+                <div class="log-item-badge ${impact.type}">${impact.label}</div>
             `;
-            // Insert at top
-            impactLog.insertBefore(logItem, impactLog.children[1]); 
+            // Insert at the top of the log
+            logContent.insertBefore(el, logContent.firstChild);
         }
 
         function triggerEarthquake(latlng, magnitude) {
-            // Reset previous simulation
             resetSimulation();
+            if(emptyState) emptyState.style.display = 'none';
 
-            emptyLog.style.display = 'none';
-
-            // 1. Plot Epicenter
-            const epicenterIcon = L.divIcon({
-                className: 'epicenter-marker',
-                html: `<span class="material-symbols-rounded" style="font-size: 36px;">my_location</span>`,
-                iconSize: [36, 36],
-                iconAnchor:[18, 18]
+            // 1. Draw Epicenter (Google Maps style target)
+            const epicIcon = L.divIcon({
+                className: '',
+                html: `<span class="material-symbols-rounded" style="color:#d93025; font-size: 32px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); transform: translate(-50%, -50%);">my_location</span>`,
+                iconSize: [0, 0]
             });
-            currentEpicenter = L.marker(latlng, { icon: epicenterIcon }).addTo(map);
+            currentEpicenter = L.marker(latlng, { icon: epicIcon }).addTo(map);
 
-            // 2. Pre-calculate distances for all cities
-            citiesData.forEach(city => {
-                city.distanceToEpicenter = calculateDistance(latlng.lat, latlng.lng, city.lat, city.lng);
+            // Pre-calculate distances
+            citiesData.forEach(c => {
+                c.dist = calcDistance(latlng.lat, latlng.lng, c.lat, c.lng);
             });
 
-            // 3. Initialize Ripple (Wave)
-            waveCircleLayer = L.circle(latlng, {
-                color: 'var(--md-sys-color-error)',
-                fillColor: 'var(--md-sys-color-error)',
-                fillOpacity: 0.2,
-                weight: 3,
+            // 2. Setup Expanding Wave
+            waveCircle = L.circle(latlng, {
+                color: '#d93025',
+                fillColor: '#ea4335',
+                fillOpacity: 0.15,
+                weight: 2,
                 radius: 0,
                 interactive: false
             }).addTo(map);
 
             let currentRadiusKm = 0;
-            // The wave reaches further and travels faster based on magnitude
-            const maxRadiusKm = (magnitude - 3) * 350; 
-            const speedKmPerFrame = 4 + (magnitude * 0.5); 
+            // Mag 7.5 travels further than Mag 4.0
+            const maxRadiusKm = Math.max(100, (magnitude - 3) * 250); 
+            const speedKm = 4 + (magnitude * 0.8);
 
-            // Animation Loop
-            function animateWave() {
-                currentRadiusKm += speedKmPerFrame;
-                waveCircleLayer.setRadius(currentRadiusKm * 1000); // Leaflet takes radius in meters
+            function animate() {
+                currentRadiusKm += speedKm;
+                waveCircle.setRadius(currentRadiusKm * 1000);
 
-                // Check collision with cities
+                // Check city collisions
                 citiesData.forEach(city => {
-                    if (!city.hit && city.distanceToEpicenter <= currentRadiusKm) {
+                    if (!city.hit && city.dist <= currentRadiusKm) {
                         city.hit = true;
-                        
-                        const impact = evaluateImpact(magnitude, city.distanceToEpicenter);
-                        
-                        // Update marker styling if impact is significant
-                        if (impact.markerClass) {
+
+                        // Attenuation formula
+                        const intensity = magnitude - (city.dist / 150);
+                        let impact = { type: 'safe', label: 'Felt', class: '' };
+
+                        if (intensity >= 5.5) {
+                            impact = { type: 'severe', label: 'Severe', class: 'impact-severe' };
+                        } else if (intensity >= 4.0) {
+                            impact = { type: 'moderate', label: 'Moderate', class: 'impact-moderate' };
+                        } else if (intensity >= 2.5) {
+                            impact = { type: 'mild', label: 'Mild', class: 'impact-mild' };
+                        }
+
+                        if (impact.type !== 'safe') {
+                            // Update marker styling
                             const newIcon = L.divIcon({
-                                className: `city-marker ${impact.markerClass}`,
-                                html: `<div class="city-dot"></div><div class="city-name">${city.name}</div>`,
-                                iconSize: [100, 40],
-                                iconAnchor:[50, 6]
+                                className: `city-marker ${impact.class}`,
+                                html: `
+                                    <div style="position:relative; display:flex; flex-direction:column; align-items:center;">
+                                        <div class="city-dot"></div>
+                                        <div class="city-label">${city.name}</div>
+                                    </div>
+                                `,
+                                iconSize: [0, 0],
+                                iconAnchor:[0, 0]
                             });
                             city.marker.setIcon(newIcon);
-                            
-                            // Log the impact
-                            addLogEntry(city, impact, city.distanceToEpicenter);
+
+                            // Log to bottom sheet
+                            addLogItem(city, impact, city.dist);
                         }
                     }
                 });
 
-                // Continue animation or fade out
                 if (currentRadiusKm < maxRadiusKm) {
-                    animationFrameId = requestAnimationFrame(animateWave);
+                    animationFrameId = requestAnimationFrame(animate);
                 } else {
-                    // Fade out the wave gently
-                    waveCircleLayer.setStyle({ opacity: 0, fillOpacity: 0, transition: 'all 2s ease' });
+                    // Fade out
+                    waveCircle.setStyle({ opacity: 0, fillOpacity: 0, transition: 'all 2s ease' });
                 }
             }
 
-            // Start animation
-            animationFrameId = requestAnimationFrame(animateWave);
+            animationFrameId = requestAnimationFrame(animate);
+
+            // Expand bottom sheet to show results if mobile
+            if (window.innerWidth < 768 && !isSheetExpanded) {
+                isSheetExpanded = true;
+                bottomSheet.classList.add('expanded');
+                fabs.style.bottom = '77vh';
+            }
         }
 
         function resetSimulation() {
             if (animationFrameId) cancelAnimationFrame(animationFrameId);
             if (currentEpicenter) map.removeLayer(currentEpicenter);
-            if (waveCircleLayer) map.removeLayer(waveCircleLayer);
+            if (waveCircle) map.removeLayer(waveCircle);
 
-            // Reset Cities
+            // Reset Markers
             citiesData.forEach(city => {
                 city.hit = false;
                 const baseIcon = L.divIcon({
                     className: 'city-marker',
-                    html: `<div class="city-dot"></div><div class="city-name">${city.name}</div>`,
-                    iconSize:[100, 40],
-                    iconAnchor: [50, 6]
+                    html: `
+                        <div style="position:relative; display:flex; flex-direction:column; align-items:center;">
+                            <div class="city-dot"></div>
+                            <div class="city-label">${city.name}</div>
+                        </div>
+                    `,
+                    iconSize:[0, 0],
+                    iconAnchor: [0, 0]
                 });
                 city.marker.setIcon(baseIcon);
             });
 
             // Clear logs
-            const logItems = document.querySelectorAll('.log-item');
-            logItems.forEach(item => item.remove());
-            emptyLog.style.display = 'block';
-            emptyLog.innerText = 'Waiting for seismic event...';
+            document.querySelectorAll('.log-item').forEach(el => el.remove());
+            if(emptyState) emptyState.style.display = 'block';
         }
 
-        // --- 5. Event Listeners ---
-        map.on('click', function(e) {
-            const magnitude = parseFloat(magSlider.value);
-            triggerEarthquake(e.latlng, magnitude);
+        // Map Click Event
+        map.on('click', (e) => {
+            const mag = parseFloat(magSlider.value);
+            triggerEarthquake(e.latlng, mag);
         });
 
-        resetBtn.addEventListener('click', resetSimulation);
+        // Reset Button
+        btnReset.addEventListener('click', resetSimulation);
 
     </script>
 </body>
